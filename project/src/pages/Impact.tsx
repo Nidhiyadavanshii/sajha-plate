@@ -127,7 +127,7 @@ export default function Impact() {
           <h2 className="font-serif text-xl font-semibold text-forest-900 flex items-center gap-2">
             <TrendingUp size={20} className="text-forest-600" /> Verified donation ledger
           </h2>
-          <span className="text-xs text-forest-500">Live MySQL records</span>
+          <span className="text-xs text-forest-500">Live SQLite records</span>
         </div>
 
         {loading ? (
@@ -148,7 +148,7 @@ export default function Impact() {
             <table className="w-full text-sm">
               <thead className="bg-cream-100 text-forest-700 text-left">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Certificate ID</th>
+                  <th className="px-4 py-3 font-semibold">Donation Record ID</th>
                   <th className="px-4 py-3 font-semibold">Donor</th>
                   <th className="px-4 py-3 font-semibold">Receiving NGO</th>
                   <th className="px-4 py-3 font-semibold">Food & Quantity</th>

@@ -119,14 +119,37 @@ export default function LiveMap({
       const marker = L.marker([p.lat, p.lng], {
         icon: makePinIcon(p.tone || 'donor'),
       });
-      const popupHtml = `
-        <div style="font-family:sans-serif;min-width:150px;">
-          <div style="font-weight:700;font-size:13px;color:#14532d;">${p.title}</div>
-          ${p.subtitle ? `<div style="font-size:11px;color:#4b5563;margin-top:2px;">${p.subtitle}</div>` : ''}
-          ${p.badge ? `<div style="font-size:11px;font-weight:600;color:#b45309;margin-top:4px;">${p.badge}</div>` : ''}
-        </div>
-      `;
-      marker.bindPopup(popupHtml);
+      const popup = document.createElement('div');
+      popup.style.fontFamily = 'sans-serif';
+      popup.style.minWidth = '150px';
+
+      const title = document.createElement('div');
+      title.textContent = p.title;
+      title.style.fontWeight = '700';
+      title.style.fontSize = '13px';
+      title.style.color = '#14532d';
+      popup.append(title);
+
+      if (p.subtitle) {
+        const subtitle = document.createElement('div');
+        subtitle.textContent = p.subtitle;
+        subtitle.style.fontSize = '11px';
+        subtitle.style.color = '#4b5563';
+        subtitle.style.marginTop = '2px';
+        popup.append(subtitle);
+      }
+
+      if (p.badge) {
+        const badge = document.createElement('div');
+        badge.textContent = p.badge;
+        badge.style.fontSize = '11px';
+        badge.style.fontWeight = '600';
+        badge.style.color = '#b45309';
+        badge.style.marginTop = '4px';
+        popup.append(badge);
+      }
+
+      marker.bindPopup(popup);
       if (onPinClick) {
         marker.on('click', () => onPinClick(p.id));
       }

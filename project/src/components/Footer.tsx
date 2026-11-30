@@ -27,16 +27,16 @@ export default function Footer() {
           </ul>
         </div>
         <div>
-          <h4 className="text-sm font-semibold text-forest-900 mb-3">Demo disclaimer</h4>
+          <h4 className="text-sm font-semibold text-forest-900 mb-3">Platform limitations</h4>
           <p className="text-xs text-forest-500">
-            All accounts, offers, match scores, notifications, photos, certificates, and impact figures on this site
-            are simulated demo data. No real verification or notification is performed.
+            Account and donation data is stored by the backend. Admin verification is a platform status, not proof
+            of legal identity or food safety. Donors and NGOs arrange pickup directly; Sajha Plate does not transport food.
           </p>
         </div>
       </div>
       <div className="border-t border-cream-200 py-4 text-center text-xs text-forest-500">
         <Heart size={12} className="inline mb-0.5 mr-1 text-amber-500" />
-        Sajha Plate — a community surplus food coordination demo. Built for demonstration only.
+        Sajha Plate — a community surplus food coordination platform. Built as a demonstration project.
       </div>
     </footer>
   );

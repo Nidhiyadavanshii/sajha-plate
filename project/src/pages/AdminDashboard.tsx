@@ -102,7 +102,7 @@ export default function AdminDashboard() {
       const res = await apiFetch('/api/admin/overview');
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        setErrorMsg(data.message || 'Could not load admin overview from MySQL.');
+        setErrorMsg(data.message || 'Could not load admin overview from SQLite.');
         return;
       }
       setUsers(data.users || []);
@@ -148,6 +148,19 @@ export default function AdminDashboard() {
     return base;
   }, [users, pendingUsers, verifiedUsers, rejectedUsers, activeTab, roleFilter, search]);
 
+  const selectedUserOffers = useMemo(
+    () => (selectedUser ? offers.filter((o) => o.donorId === selectedUser.id) : []),
+    [selectedUser, offers]
+  );
+
+  const selectedUserRequests = useMemo(
+    () =>
+      selectedUser
+        ? requests.filter((r) => r.ngoId === selectedUser.id || r.donorId === selectedUser.id)
+        : [],
+    [selectedUser, requests]
+  );
+
   if (!user) return null;
 
   const openActionModal = (target: AdminUserRow, targetStatus: 'verified' | 'rejected' | 'pending') => {
@@ -186,19 +199,6 @@ export default function AdminDashboard() {
     }
   };
 
-  const selectedUserOffers = useMemo(
-    () => (selectedUser ? offers.filter((o) => o.donorId === selectedUser.id) : []),
-    [selectedUser, offers]
-  );
-
-  const selectedUserRequests = useMemo(
-    () =>
-      selectedUser
-        ? requests.filter((r) => r.ngoId === selectedUser.id || r.donorId === selectedUser.id)
-        : [],
-    [selectedUser, requests]
-  );
-
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
@@ -209,7 +209,7 @@ export default function AdminDashboard() {
           <div>
             <h1 className="font-serif text-2xl font-semibold text-forest-900">Admin control center</h1>
             <p className="text-sm text-forest-500">
-              Live MySQL data — click any card below to inspect accounts, reasons, offers, and pickup requests.
+              Live SQLite data — click any card below to inspect accounts, reasons, offers, and pickup requests.
             </p>
           </div>
         </div>
@@ -313,7 +313,7 @@ export default function AdminDashboard() {
           </div>
 
           {loading ? (
-            <div className="card p-6 text-sm text-forest-500">Loading live accounts from MySQL...</div>
+            <div className="card p-6 text-sm text-forest-500">Loading live accounts from SQLite...</div>
           ) : displayedUsers.length === 0 ? (
             <EmptyState
               icon={<Check size={26} />}
@@ -422,16 +422,16 @@ export default function AdminDashboard() {
         </section>
       )}
 
-      {/* OFFERS TAB (Live MySQL food_offers) */}
+      {/* OFFERS TAB (Live SQLite food_offers) */}
       {activeTab === 'offers' && (
         <section className="space-y-3">
           <h2 className="font-serif text-lg font-semibold text-forest-900">
-            All Food Offers in MySQL ({offers.length})
+            All Food Offers in SQLite ({offers.length})
           </h2>
           {offers.length === 0 ? (
             <EmptyState
               icon={<Package size={26} />}
-              title="No food offers posted in MySQL yet"
+              title="No food offers posted in SQLite yet"
               message="Once verified donors post surplus food from Donor Dashboard, every offer will appear here with donor details."
             />
           ) : (
@@ -458,16 +458,16 @@ export default function AdminDashboard() {
         </section>
       )}
 
-      {/* PICKUP REQUESTS TAB (Live MySQL pickup_requests) */}
+      {/* PICKUP REQUESTS TAB (Live SQLite pickup_requests) */}
       {activeTab === 'requests' && (
         <section className="space-y-3">
           <h2 className="font-serif text-lg font-semibold text-forest-900">
-            All NGO Pickup Requests in MySQL ({requests.length})
+            All NGO Pickup Requests in SQLite ({requests.length})
           </h2>
           {requests.length === 0 ? (
             <EmptyState
               icon={<ClipboardList size={26} />}
-              title="No pickup requests in MySQL yet"
+              title="No pickup requests in SQLite yet"
               message="When verified NGOs send pickup requests for food offers, full coordination history will appear here."
             />
           ) : (
@@ -514,8 +514,8 @@ export default function AdminDashboard() {
             <div className="mt-4">
               <label className="label text-xs">
                 {actionModal.targetStatus === 'rejected'
-                  ? 'Reason for rejection (Required — saved in MySQL)'
-                  : 'Admin verification note (Optional — saved in MySQL)'}
+                  ? 'Reason for rejection (Required — saved in SQLite)'
+                  : 'Admin verification note (Optional — saved in SQLite)'}
               </label>
               <textarea
                 className="input min-h-[80px] text-sm"

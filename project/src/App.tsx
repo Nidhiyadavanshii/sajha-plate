@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppProvider, useApp } from '@/lib/context';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -10,23 +10,18 @@ import Register from '@/pages/Register';
 import DonorDashboard from '@/pages/DonorDashboard';
 import NgoDashboard from '@/pages/NgoDashboard';
 import AdminDashboard from '@/pages/AdminDashboard';
-import { RotateCcw } from 'lucide-react';
-import { useState } from 'react';
-import ConfirmDialog from '@/components/ConfirmDialog';
 
 function Shell() {
-  const { user, reset } = useApp();
-  const loc = useLocation();
-  const nav = useNavigate();
-  const [showReset, setShowReset] = useState(false);
+  const { user, authLoading } = useApp();
 
   const protectedRoute = (path: string, el: React.ReactNode, role: string) => {
+    if (authLoading) {
+      return <p className="p-8 text-center text-sm text-forest-500" role="status">Checking your session...</p>;
+    }
     if (!user) return <Navigate to="/login" replace state={{ from: path }} />;
     if (user.role !== role) return <Navigate to={`/${user.role}`} replace />;
     return el;
   };
-
-  const isAuthPage = loc.pathname === '/login' || loc.pathname === '/register';
 
   return (
     <div className="min-h-screen flex flex-col bg-cream-50">
@@ -45,26 +40,6 @@ function Shell() {
         </Routes>
       </main>
       <Footer />
-
-      {!isAuthPage && (
-        <button
-          onClick={() => setShowReset(true)}
-          className="fixed bottom-4 right-4 z-30 btn-secondary text-xs shadow-card bg-white/90 backdrop-blur"
-          aria-label="Reset demo data"
-        >
-          <RotateCcw size={14} /> Reset demo data
-        </button>
-      )}
-
-      <ConfirmDialog
-        open={showReset}
-        title="Reset demo data?"
-        message="This restores all demo accounts, offers, and records to their original state. Your changes will be lost."
-        tone="danger"
-        confirmLabel="Reset"
-        onConfirm={() => { reset(); setShowReset(false); nav('/'); }}
-        onCancel={() => setShowReset(false)}
-      />
     </div>
   );
 }

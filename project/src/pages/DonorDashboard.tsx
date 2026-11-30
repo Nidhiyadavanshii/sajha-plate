@@ -284,7 +284,7 @@ export default function DonorDashboard() {
         <div>
           <h1 className="font-serif text-2xl font-semibold text-forest-900">Donor dashboard</h1>
           <p className="text-sm text-forest-500">
-            Welcome, {user.name} ({user.organization}) — manage surplus food offers and impact certificates.
+            Welcome, {user.name} ({user.organization}) — manage surplus food offers and donation records.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -317,7 +317,7 @@ export default function DonorDashboard() {
       {completedDonations.length > 0 && (
         <section className="mb-10">
           <h2 className="font-serif text-lg font-semibold text-forest-900 mb-3 flex items-center gap-2">
-            <Heart size={18} className="text-amber-500 fill-amber-500" /> NGO Appreciation & Certificates
+            <Heart size={18} className="text-amber-500 fill-amber-500" /> NGO Appreciation & Donation Records
           </h2>
           <div className="grid sm:grid-cols-2 gap-4">
             {completedDonations.map((r) => {
@@ -334,7 +334,7 @@ export default function DonorDashboard() {
                       </h3>
                     </div>
                     <Badge tone="green">
-                      <Award size={12} /> Certified
+                      <Award size={12} /> Recorded
                     </Badge>
                   </div>
 
@@ -356,7 +356,7 @@ export default function DonorDashboard() {
                     <span className="text-xs text-forest-500 font-mono">{r.recordId}</span>
                     {offer && (
                       <button onClick={() => setCompletedReq(r)} className="btn-primary text-xs">
-                        <Award size={14} /> View & Print Certificate
+                        <Award size={14} /> View & Print Record
                       </button>
                     )}
                   </div>
@@ -562,12 +562,12 @@ export default function DonorDashboard() {
                           setConfirm({
                             type: 'complete',
                             id: r.id,
-                            label: `Confirm completion with ${r.ngoOrg}? Your official Appreciation Certificate will be generated.`,
+                            label: `Confirm completion with ${r.ngoOrg}? A platform donation record will be generated.`,
                           })
                         }
                         className="btn-primary text-sm mt-3"
                       >
-                        <Check size={14} /> Confirm completion & Generate Certificate
+                        <Check size={14} /> Confirm completion & Generate Record
                       </button>
                     </div>
                   )}
@@ -578,7 +578,7 @@ export default function DonorDashboard() {
                         <Check size={12} /> Completed
                       </Badge>
                       <button onClick={() => setCompletedReq(r)} className="btn-ghost text-xs">
-                        <Award size={13} /> View Appreciation Certificate
+                        <Award size={13} /> View Donation Record
                       </button>
                     </div>
                   )}

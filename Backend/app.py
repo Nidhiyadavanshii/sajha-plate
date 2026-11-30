@@ -38,7 +38,11 @@ class SQLiteCursor:
         query = query.replace("%s", "?")
         if params is None:
             return self._cursor.execute(query)
-        return self._cursor.execute(query, params)
+        sqlite_params = tuple(
+            value.isoformat(sep=" ") if isinstance(value, datetime) else value
+            for value in params
+        )
+        return self._cursor.execute(query, sqlite_params)
 
     def fetchone(self):
         row = self._cursor.fetchone()
@@ -99,328 +103,299 @@ def get_db_connection():
     return SQLiteConnection(db_path)
 
 
+def get_table_columns(cursor, table):
+    cursor.execute(f"PRAGMA table_info({table})")
+    return {
+        row["name"] if isinstance(row, dict) else row[1]
+        for row in cursor.fetchall()
+    }
+
+
 def ensure_sqlite_schema():
     connection = get_db_connection()
     cursor = connection.cursor()
+
     def ensure_column(table, column, type_definition):
-        cursor.execute(f"PRAGMA table_info({table})")
-        columns = {row[1] for row in cursor.fetchall()}
-        if column not in columns:
+        if column not in get_table_columns(cursor, table):
             cursor.execute(f"ALTER TABLE {table} ADD COLUMN {column} {type_definition}")
 
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            role TEXT NOT NULL,
-            name TEXT NOT NULL,
-            organization TEXT NOT NULL,
-            email TEXT NOT NULL UNIQUE,
-            phone TEXT NOT NULL,
-            area TEXT NOT NULL,
-            password_hash TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'pending',
-            status_note TEXT,
-            lat REAL,
-            lng REAL,
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS food_offers (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            donor_id INTEGER NOT NULL,
-            title TEXT NOT NULL,
-            category TEXT NOT NULL,
-            quantity REAL NOT NULL,
-            unit TEXT NOT NULL,
-            servings INTEGER DEFAULT 10,
-            ready_at TEXT,
-            pickup_deadline TEXT,
-            area TEXT NOT NULL,
-            address TEXT NOT NULL,
-            storage_notes TEXT,
-            allergens TEXT,
-            photo_data TEXT,
-            lat REAL,
-            lng REAL,
-            status TEXT NOT NULL DEFAULT 'available',
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS food_needs (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            ngo_id INTEGER NOT NULL,
-            category TEXT NOT NULL,
-            min_quantity REAL NOT NULL,
-            max_quantity REAL NOT NULL,
-            unit TEXT NOT NULL,
-            needed_by TEXT,
-            area TEXT NOT NULL,
-            notes TEXT,
-            status TEXT NOT NULL DEFAULT 'open',
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS pickup_requests (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            offer_id INTEGER NOT NULL,
-            ngo_id INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'pending',
-            message TEXT,
-            pickup_code TEXT,
-            actual_qty REAL,
-            actual_unit TEXT,
-            handover_notes TEXT,
-            ngo_greeting TEXT,
-            proof_photo_data TEXT,
-            record_code TEXT,
-            completed_at TEXT,
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS donation_records (
-            id TEXT PRIMARY KEY,
-            request_id INTEGER NOT NULL UNIQUE,
-            offer_id INTEGER NOT NULL,
-            donor_id INTEGER NOT NULL,
-            ngo_id INTEGER NOT NULL,
-            quantity REAL NOT NULL,
-            unit TEXT NOT NULL,
-            servings INTEGER DEFAULT 0,
-            ngo_greeting TEXT,
-            proof_photo_data TEXT,
-            completed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-    ensure_column("users", "status_note", "TEXT")
-    ensure_column("users", "lat", "REAL")
-    ensure_column("users", "lng", "REAL")
-    ensure_column("food_offers", "address", "TEXT")
-    ensure_column("food_offers", "storage_notes", "TEXT")
-    ensure_column("food_offers", "photo_data", "TEXT")
-    ensure_column("food_offers", "lat", "REAL")
-    ensure_column("food_offers", "lng", "REAL")
-    ensure_column("pickup_requests", "actual_qty", "REAL")
-    ensure_column("pickup_requests", "actual_unit", "TEXT")
-    ensure_column("pickup_requests", "handover_notes", "TEXT")
-    ensure_column("pickup_requests", "ngo_greeting", "TEXT")
-    ensure_column("pickup_requests", "proof_photo_data", "TEXT")
-    ensure_column("pickup_requests", "record_code", "TEXT")
-    ensure_column("pickup_requests", "completed_at", "TEXT")
-    cursor.execute("SELECT id FROM users WHERE role = 'admin' LIMIT 1")
-    if not cursor.fetchone():
+    try:
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                role TEXT NOT NULL DEFAULT 'donor',
+                name TEXT NOT NULL DEFAULT '',
+                organization TEXT NOT NULL DEFAULT '',
+                email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                phone TEXT NOT NULL DEFAULT '',
+                area TEXT NOT NULL DEFAULT '',
+                password_hash TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL DEFAULT 'pending',
+                status_note TEXT,
+                lat REAL,
+                lng REAL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS food_offers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                donor_id INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                category TEXT NOT NULL,
+                quantity REAL NOT NULL,
+                unit TEXT NOT NULL,
+                servings INTEGER DEFAULT 10,
+                ready_at TEXT,
+                pickup_deadline TEXT,
+                area TEXT NOT NULL,
+                address TEXT NOT NULL DEFAULT '',
+                storage_notes TEXT,
+                allergens TEXT,
+                photo_data TEXT,
+                lat REAL,
+                lng REAL,
+                status TEXT NOT NULL DEFAULT 'available',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS food_needs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ngo_id INTEGER NOT NULL,
+                category TEXT NOT NULL,
+                min_quantity REAL NOT NULL,
+                max_quantity REAL NOT NULL,
+                unit TEXT NOT NULL,
+                needed_by TEXT,
+                area TEXT NOT NULL,
+                notes TEXT,
+                status TEXT NOT NULL DEFAULT 'open',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS pickup_requests (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                offer_id INTEGER NOT NULL,
+                ngo_id INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                message TEXT,
+                pickup_code TEXT,
+                actual_qty REAL,
+                actual_unit TEXT,
+                handover_notes TEXT,
+                ngo_greeting TEXT,
+                proof_photo_data TEXT,
+                record_code TEXT,
+                completed_at TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS donation_records (
+                id TEXT PRIMARY KEY,
+                request_id INTEGER NOT NULL UNIQUE,
+                offer_id INTEGER NOT NULL,
+                donor_id INTEGER NOT NULL,
+                ngo_id INTEGER NOT NULL,
+                quantity REAL NOT NULL,
+                unit TEXT NOT NULL,
+                servings INTEGER DEFAULT 0,
+                ngo_greeting TEXT,
+                proof_photo_data TEXT,
+                completed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        column_definitions = {
+            "users": {
+                "role": "TEXT NOT NULL DEFAULT 'donor'",
+                "name": "TEXT NOT NULL DEFAULT ''",
+                "organization": "TEXT NOT NULL DEFAULT ''",
+                "email": "TEXT NOT NULL DEFAULT ''",
+                "phone": "TEXT NOT NULL DEFAULT ''",
+                "area": "TEXT NOT NULL DEFAULT ''",
+                "password_hash": "TEXT NOT NULL DEFAULT ''",
+                "status": "TEXT NOT NULL DEFAULT 'pending'",
+                "status_note": "TEXT",
+                "lat": "REAL",
+                "lng": "REAL",
+                "created_at": "TEXT NOT NULL DEFAULT '1970-01-01 00:00:00'",
+            },
+            "food_offers": {
+                "donor_id": "INTEGER NOT NULL DEFAULT 0",
+                "title": "TEXT NOT NULL DEFAULT ''",
+                "category": "TEXT NOT NULL DEFAULT ''",
+                "quantity": "REAL NOT NULL DEFAULT 0",
+                "unit": "TEXT NOT NULL DEFAULT ''",
+                "servings": "INTEGER DEFAULT 10",
+                "ready_at": "TEXT",
+                "pickup_deadline": "TEXT",
+                "area": "TEXT NOT NULL DEFAULT ''",
+                "address": "TEXT NOT NULL DEFAULT ''",
+                "storage_notes": "TEXT",
+                "allergens": "TEXT",
+                "photo_data": "TEXT",
+                "lat": "REAL",
+                "lng": "REAL",
+                "status": "TEXT NOT NULL DEFAULT 'available'",
+                "created_at": "TEXT NOT NULL DEFAULT '1970-01-01 00:00:00'",
+            },
+            "food_needs": {
+                "ngo_id": "INTEGER NOT NULL DEFAULT 0",
+                "category": "TEXT NOT NULL DEFAULT ''",
+                "min_quantity": "REAL NOT NULL DEFAULT 0",
+                "max_quantity": "REAL NOT NULL DEFAULT 0",
+                "unit": "TEXT NOT NULL DEFAULT ''",
+                "needed_by": "TEXT",
+                "area": "TEXT NOT NULL DEFAULT ''",
+                "notes": "TEXT",
+                "status": "TEXT NOT NULL DEFAULT 'open'",
+                "created_at": "TEXT NOT NULL DEFAULT '1970-01-01 00:00:00'",
+            },
+            "pickup_requests": {
+                "offer_id": "INTEGER NOT NULL DEFAULT 0",
+                "ngo_id": "INTEGER NOT NULL DEFAULT 0",
+                "status": "TEXT NOT NULL DEFAULT 'pending'",
+                "message": "TEXT",
+                "pickup_code": "TEXT",
+                "actual_qty": "REAL",
+                "actual_unit": "TEXT",
+                "handover_notes": "TEXT",
+                "ngo_greeting": "TEXT",
+                "proof_photo_data": "TEXT",
+                "record_code": "TEXT",
+                "completed_at": "TEXT",
+                "created_at": "TEXT NOT NULL DEFAULT '1970-01-01 00:00:00'",
+            },
+            "donation_records": {
+                "request_id": "INTEGER NOT NULL DEFAULT 0",
+                "offer_id": "INTEGER NOT NULL DEFAULT 0",
+                "donor_id": "INTEGER NOT NULL DEFAULT 0",
+                "ngo_id": "INTEGER NOT NULL DEFAULT 0",
+                "quantity": "REAL NOT NULL DEFAULT 0",
+                "unit": "TEXT NOT NULL DEFAULT ''",
+                "servings": "INTEGER DEFAULT 0",
+                "ngo_greeting": "TEXT",
+                "proof_photo_data": "TEXT",
+                "completed_at": "TEXT NOT NULL DEFAULT '1970-01-01 00:00:00'",
+            },
+        }
+        for table, columns in column_definitions.items():
+            for column, definition in columns.items():
+                ensure_column(table, column, definition)
+
+        user_columns = get_table_columns(cursor, "users")
+        if "id" not in user_columns:
+            cursor.execute("ALTER TABLE users RENAME TO users_without_id")
+            cursor.execute("""
+                CREATE TABLE users (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    role TEXT NOT NULL DEFAULT 'donor',
+                    name TEXT NOT NULL DEFAULT '',
+                    organization TEXT NOT NULL DEFAULT '',
+                    email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                    phone TEXT NOT NULL DEFAULT '',
+                    area TEXT NOT NULL DEFAULT '',
+                    password_hash TEXT NOT NULL DEFAULT '',
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    status_note TEXT,
+                    lat REAL,
+                    lng REAL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+            legacy_columns = get_table_columns(cursor, "users_without_id")
+            fallback_values = {
+                "role": "'donor'",
+                "name": "''",
+                "organization": "''",
+                "email": "'legacy-' || rowid || '@invalid.local'",
+                "phone": "''",
+                "area": "''",
+                "password_hash": "''",
+                "status": "'pending'",
+                "status_note": "NULL",
+                "lat": "NULL",
+                "lng": "NULL",
+                "created_at": "'1970-01-01 00:00:00'",
+            }
+            expressions = ["rowid"]
+            for column, fallback in fallback_values.items():
+                if column in legacy_columns:
+                    if column == "email":
+                        expressions.append(
+                            f"COALESCE(NULLIF({column}, ''), {fallback})"
+                        )
+                    else:
+                        expressions.append(f"COALESCE({column}, {fallback})")
+                else:
+                    expressions.append(fallback)
+            cursor.execute(
+                "INSERT INTO users "
+                "(id, role, name, organization, email, phone, area, password_hash, "
+                "status, status_note, lat, lng, created_at) "
+                "SELECT " + ", ".join(expressions) + " FROM users_without_id"
+            )
+            cursor.execute("DROP TABLE users_without_id")
+
+        offer_columns = get_table_columns(cursor, "food_offers")
+        if "exact_address" in offer_columns:
+            cursor.execute(
+                "UPDATE food_offers SET address = exact_address "
+                "WHERE address = '' AND exact_address IS NOT NULL"
+            )
+        if "storage" in offer_columns:
+            cursor.execute(
+                "UPDATE food_offers SET storage_notes = storage "
+                "WHERE storage_notes IS NULL AND storage IS NOT NULL"
+            )
+        if "photo_path" in offer_columns:
+            cursor.execute(
+                "UPDATE food_offers SET photo_data = photo_path "
+                "WHERE photo_data IS NULL AND photo_path IS NOT NULL"
+            )
+
+        request_columns = get_table_columns(cursor, "pickup_requests")
+        if "actual_quantity" in request_columns:
+            cursor.execute(
+                "UPDATE pickup_requests SET actual_qty = actual_quantity "
+                "WHERE actual_qty IS NULL AND actual_quantity IS NOT NULL"
+            )
+        if "proof_photo_path" in request_columns:
+            cursor.execute(
+                "UPDATE pickup_requests SET proof_photo_data = proof_photo_path "
+                "WHERE proof_photo_data IS NULL AND proof_photo_path IS NOT NULL"
+            )
+
         cursor.execute(
-            """INSERT INTO users
-               (role, name, organization, email, phone, area, password_hash, status, status_note)
-               VALUES ('admin', 'Sajha Admin', 'Sajha Plate Admin',
-                       ?, '9000000000', 'Gomti Nagar', ?, 'verified',
-                       'System administrator')""",
-            (
-                os.getenv("ADMIN_EMAIL", "admin@sajhaplate.org"),
-                generate_password_hash(os.getenv("ADMIN_PASSWORD", "admin12345")),
-            ),
+            "SELECT id FROM users WHERE email = ? COLLATE NOCASE LIMIT 1",
+            ("admin@sajhaplate.org",),
         )
-    connection.commit()
-    cursor.close()
-    connection.close()
+        if not cursor.fetchone():
+            admin_password_hash = generate_password_hash(
+                os.environ.get("ADMIN_INITIAL_PASSWORD") or "admin12345"
+            )
+            cursor.execute(
+                """INSERT INTO users
+                   (role, name, organization, email, phone, area, password_hash, status, status_note)
+                   VALUES ('admin', 'Sajha Admin', 'Sajha Plate Admin',
+                           ?, '9000000000', 'Gomti Nagar', ?, 'verified',
+                           'System administrator')""",
+                ("admin@sajhaplate.org", admin_password_hash),
+            )
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        cursor.close()
+        connection.close()
 
 
 def ensure_schema_and_admin():
     ensure_sqlite_schema()
-    return
-    connection = None
-    cursor = None
-    try:
-        connection = get_db_connection()
-        cursor = connection.cursor(dictionary=True)
-
-        cursor.execute(
-            """
-            CREATE TABLE IF NOT EXISTS users (
-                id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-                role ENUM('donor','ngo','admin') NOT NULL,
-                name VARCHAR(120) NOT NULL,
-                organization VARCHAR(160) NOT NULL,
-                email VARCHAR(160) NOT NULL UNIQUE,
-                phone VARCHAR(40) NOT NULL,
-                area VARCHAR(120) NOT NULL,
-                password_hash VARCHAR(255) NOT NULL,
-                status ENUM('pending','verified','rejected') NOT NULL DEFAULT 'pending',
-                status_note VARCHAR(255) NULL,
-                lat DOUBLE NULL,
-                lng DOUBLE NULL,
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-            """
-        )
-
-        cursor.execute(
-            """
-            CREATE TABLE IF NOT EXISTS food_offers (
-                id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-                donor_id BIGINT UNSIGNED NOT NULL,
-                title VARCHAR(180) NOT NULL,
-                category VARCHAR(80) NOT NULL,
-                quantity DECIMAL(10,2) NOT NULL,
-                unit VARCHAR(30) NOT NULL,
-                servings INT DEFAULT 10,
-                ready_at DATETIME NULL,
-                pickup_deadline DATETIME NULL,
-                area VARCHAR(120) NOT NULL,
-                address VARCHAR(255) NOT NULL,
-                storage_notes VARCHAR(255) NULL,
-                allergens VARCHAR(255) NULL,
-                photo_data LONGTEXT NULL,
-                lat DOUBLE NULL,
-                lng DOUBLE NULL,
-                status VARCHAR(30) NOT NULL DEFAULT 'available',
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-            """
-        )
-
-        cursor.execute(
-            """
-            CREATE TABLE IF NOT EXISTS food_needs (
-                id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-                ngo_id BIGINT UNSIGNED NOT NULL,
-                category VARCHAR(80) NOT NULL,
-                min_quantity DECIMAL(10,2) NOT NULL,
-                max_quantity DECIMAL(10,2) NOT NULL,
-                unit VARCHAR(30) NOT NULL,
-                needed_by DATETIME NULL,
-                area VARCHAR(120) NOT NULL,
-                notes TEXT NULL,
-                status VARCHAR(30) NOT NULL DEFAULT 'open',
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-            """
-        )
-
-        cursor.execute(
-            """
-            CREATE TABLE IF NOT EXISTS pickup_requests (
-                id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-                offer_id BIGINT UNSIGNED NOT NULL,
-                ngo_id BIGINT UNSIGNED NOT NULL,
-                status VARCHAR(30) NOT NULL DEFAULT 'pending',
-                message TEXT NULL,
-                pickup_code VARCHAR(20) NULL,
-                actual_qty DECIMAL(10,2) NULL,
-                actual_unit VARCHAR(30) NULL,
-                handover_notes TEXT NULL,
-                ngo_greeting TEXT NULL,
-                proof_photo_data LONGTEXT NULL,
-                record_code VARCHAR(40) NULL,
-                completed_at DATETIME NULL,
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-            """
-        )
-
-        cursor.execute(
-            """
-            CREATE TABLE IF NOT EXISTS donation_records (
-                id VARCHAR(40) PRIMARY KEY,
-                request_id BIGINT UNSIGNED NOT NULL UNIQUE,
-                offer_id BIGINT UNSIGNED NOT NULL,
-                donor_id BIGINT UNSIGNED NOT NULL,
-                ngo_id BIGINT UNSIGNED NOT NULL,
-                quantity DECIMAL(10,2) NOT NULL,
-                unit VARCHAR(30) NOT NULL,
-                servings INT DEFAULT 0,
-                ngo_greeting TEXT NULL,
-                proof_photo_data LONGTEXT NULL,
-                completed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-            """
-        )
-
-        u_cols = get_table_columns(cursor, "users")
-        required_user_cols = [
-            "id", "role", "name", "organization", "email", "phone", "area",
-            "password_hash", "status", "status_note", "lat", "lng", "created_at",
-        ]
-        missing_cols = [c for c in required_user_cols if c not in u_cols]
-        if missing_cols:
-            # Old/incompatible users table — recreate it fresh so every
-            # required column exists. Safe for demo data; admin is re-seeded below.
-            cursor.execute("DROP TABLE IF EXISTS users")
-            cursor.execute(
-                """
-                CREATE TABLE users (
-                    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-                    role ENUM('donor','ngo','admin') NOT NULL,
-                    name VARCHAR(120) NOT NULL,
-                    organization VARCHAR(160) NOT NULL,
-                    email VARCHAR(160) NOT NULL UNIQUE,
-                    phone VARCHAR(40) NOT NULL,
-                    area VARCHAR(120) NOT NULL,
-                    password_hash VARCHAR(255) NOT NULL,
-                    status ENUM('pending','verified','rejected') NOT NULL DEFAULT 'pending',
-                    status_note VARCHAR(255) NULL,
-                    lat DOUBLE NULL,
-                    lng DOUBLE NULL,
-                    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-                )
-                """
-            )
-            u_cols = get_table_columns(cursor, "users")
-
-        add_col_if_missing(cursor, "users", u_cols, "role", "ENUM('donor','ngo','admin') NOT NULL DEFAULT 'donor'")
-        add_col_if_missing(cursor, "users", u_cols, "organization", "VARCHAR(160) NOT NULL DEFAULT ''")
-        add_col_if_missing(cursor, "users", u_cols, "status_note", "VARCHAR(255) NULL")
-        add_col_if_missing(cursor, "users", u_cols, "lat", "DOUBLE NULL")
-        add_col_if_missing(cursor, "users", u_cols, "lng", "DOUBLE NULL")
-
-        fo_cols = get_table_columns(cursor, "food_offers")
-        add_col_if_missing(cursor, "food_offers", fo_cols, "lat", "DOUBLE NULL")
-        add_col_if_missing(cursor, "food_offers", fo_cols, "lng", "DOUBLE NULL")
-        add_col_if_missing(cursor, "food_offers", fo_cols, "photo_data", "LONGTEXT NULL")
-        add_col_if_missing(cursor, "food_offers", fo_cols, "servings", "INT DEFAULT 10")
-        add_col_if_missing(cursor, "food_offers", fo_cols, "storage_notes", "VARCHAR(255) NULL")
-        add_col_if_missing(cursor, "food_offers", fo_cols, "allergens", "VARCHAR(255) NULL")
-
-        pr_cols = get_table_columns(cursor, "pickup_requests")
-        add_col_if_missing(cursor, "pickup_requests", pr_cols, "ngo_greeting", "TEXT NULL")
-        add_col_if_missing(cursor, "pickup_requests", pr_cols, "proof_photo_data", "LONGTEXT NULL")
-        add_col_if_missing(cursor, "pickup_requests", pr_cols, "pickup_code", "VARCHAR(20) NULL")
-        add_col_if_missing(cursor, "pickup_requests", pr_cols, "actual_qty", "DECIMAL(10,2) NULL")
-        add_col_if_missing(cursor, "pickup_requests", pr_cols, "actual_unit", "VARCHAR(30) NULL")
-        add_col_if_missing(cursor, "pickup_requests", pr_cols, "handover_notes", "TEXT NULL")
-        add_col_if_missing(cursor, "pickup_requests", pr_cols, "record_code", "VARCHAR(40) NULL")
-        add_col_if_missing(cursor, "pickup_requests", pr_cols, "completed_at", "DATETIME NULL")
-
-        dr_cols = get_table_columns(cursor, "donation_records")
-        add_col_if_missing(cursor, "donation_records", dr_cols, "servings", "INT DEFAULT 0")
-        add_col_if_missing(cursor, "donation_records", dr_cols, "ngo_greeting", "TEXT NULL")
-        add_col_if_missing(cursor, "donation_records", dr_cols, "proof_photo_data", "LONGTEXT NULL")
-
-        connection.commit()
-
-        cursor.execute("SELECT id FROM users WHERE role = 'admin' LIMIT 1")
-        if not cursor.fetchone():
-            password_hash = generate_password_hash("admin12345")
-            cursor.execute(
-                """
-                INSERT INTO users
-                    (role, name, organization, email, phone, area, password_hash, status, status_note)
-                VALUES
-                    ('admin', 'Sajha Admin', 'Sajha Plate Admin', 'admin@sajhaplate.org', '9000000000', 'Gomti Nagar', %s, 'verified', 'System administrator')
-                """,
-                (password_hash,),
-            )
-            connection.commit()
-    except Exception as error:
-        print("Schema/Admin setup note:", error)
-    finally:
-        if cursor:
-            cursor.close()
-        if connection and connection.is_connected():
-            connection.close()
 
 
 def to_ms(val):
@@ -819,8 +794,10 @@ def create_offer_api():
             insert_map["expires_at"] = deadline_dt
         if "address" in fo_cols:
             insert_map["address"] = address
-        elif "pickup_address" in fo_cols:
+        if "pickup_address" in fo_cols:
             insert_map["pickup_address"] = address
+        if "exact_address" in fo_cols:
+            insert_map["exact_address"] = address
         if "storage_instructions" in fo_cols:
             insert_map["storage_instructions"] = storage
         elif "storage" in fo_cols:
@@ -881,8 +858,10 @@ def update_offer_api(offer_id):
             updates["pickup_deadline"] = ms_to_dt(data.get("pickupDeadline"))
         if "address" in fo_cols:
             updates["address"] = str(data.get("address", "")).strip()
-        elif "pickup_address" in fo_cols:
+        if "pickup_address" in fo_cols:
             updates["pickup_address"] = str(data.get("address", "")).strip()
+        if "exact_address" in fo_cols:
+            updates["exact_address"] = str(data.get("address", "")).strip()
         if "storage_instructions" in fo_cols:
             updates["storage_instructions"] = str(data.get("storage", "")).strip()
         elif "storage" in fo_cols:
@@ -1189,13 +1168,17 @@ def decline_request_api(req_id):
 
         cursor.execute(
             """
-            UPDATE pickup_requests pr
-            JOIN food_offers fo ON fo.id = pr.offer_id
-            SET pr.status = 'declined'
-            WHERE pr.id = %s AND fo.donor_id = %s
+            UPDATE pickup_requests
+            SET status = 'declined'
+            WHERE id = %s
+              AND offer_id IN (
+                  SELECT id FROM food_offers WHERE donor_id = %s
+              )
             """,
             (req_id, me["id"]),
         )
+        if cursor.rowcount == 0:
+            return jsonify({"ok": False, "message": "Pickup request not found."}), 404
         connection.commit()
         return jsonify({"ok": True, "message": "Pickup request declined."})
     except Exception as error:

@@ -6,7 +6,7 @@ import Badge from '@/components/Badge';
 const steps = [
   { icon: HeartHandshake, title: 'NGO posts a need', desc: 'An NGO lists the food it needs, with category, quantity, and timing.' },
   { icon: HandHeart, title: 'Donor posts surplus', desc: 'A restaurant or caterer lists safe surplus food with pickup details.' },
-  { icon: Search, title: 'NGO requests & matches', desc: 'NGOs find offers and send a pickup request, helped by a demo match score.' },
+  { icon: Search, title: 'NGO requests & matches', desc: 'NGOs find offers and send a pickup request, helped by a match score.' },
   { icon: ShieldCheck, title: 'Donor approves pickup', desc: 'Donor reviews the request and shares the pickup code and exact address.' },
   { icon: Users, title: 'Handover & confirmation', desc: 'NGO enters the code and actual quantity. Donor confirms completion.' },
   { icon: Sparkles, title: 'Donation record created', desc: 'A print-friendly donation record is generated for the completed transfer.' },
@@ -47,7 +47,7 @@ export default function Home() {
               <Link to="/login" className="font-semibold text-forest-700 underline underline-offset-2">
                 log in
               </Link>{' '}
-              with a demo account.
+              if you already have an account.
             </p>
           </div>
 
@@ -102,10 +102,10 @@ export default function Home() {
             <h2 className="font-serif text-xl font-semibold text-forest-900">For NGOs</h2>
             <p className="text-forest-600 mt-2 text-sm">
               Post your food needs in advance, search and filter available offers, and request the ones that fit. A
-              demo match score explains why an offer suits your need.
+              match score explains why an offer suits your need.
             </p>
             <ul className="mt-4 space-y-1.5 text-sm text-forest-700">
-              <li className="flex gap-2"><ChevronRight size={16} className="text-forest-500 mt-0.5" /> Search, filter, and demo match score</li>
+              <li className="flex gap-2"><ChevronRight size={16} className="text-forest-500 mt-0.5" /> Search, filter, and match score</li>
               <li className="flex gap-2"><ChevronRight size={16} className="text-forest-500 mt-0.5" /> Enter pickup code & actual quantity</li>
               <li className="flex gap-2"><ChevronRight size={16} className="text-forest-500 mt-0.5" /> Print-friendly donation record</li>
             </ul>
@@ -118,7 +118,7 @@ export default function Home() {
       <section className="bg-forest-700 text-cream-50">
         <div className="max-w-6xl mx-auto px-4 py-12 grid sm:grid-cols-3 gap-6">
           {[
-            { icon: ShieldCheck, t: 'Verified accounts', d: 'Donors and NGOs are demo-verified before posting or claiming.' },
+            { icon: ShieldCheck, t: 'Verified accounts', d: 'An admin must verify donors and NGOs before they can post or request food.' },
             { icon: MapPin, t: 'Privacy-first pickup', d: 'Approximate area shown. Exact address only after approval.' },
             { icon: Clock, t: 'Time-aware listings', d: 'Pickup deadlines and expiry keep surplus from going to waste.' },
           ].map((f, i) => (
@@ -135,8 +135,8 @@ export default function Home() {
 
       <section className="max-w-6xl mx-auto px-4 py-14 text-center">
         <h2 className="font-serif text-2xl font-semibold text-forest-900">Ready to coordinate?</h2>
-        <p className="text-forest-600 mt-2">Jump in with a demo account — no signup needed.</p>
-        <Link to="/login" className="btn-primary mt-5">Try demo accounts <ArrowRight size={16} /></Link>
+        <p className="text-forest-600 mt-2">Create an account to get started, or log in if you already have one.</p>
+        <Link to="/register" className="btn-primary mt-5">Get started <ArrowRight size={16} /></Link>
       </section>
     </div>
   );

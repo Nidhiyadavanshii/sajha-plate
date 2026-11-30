@@ -4,8 +4,8 @@ import { HandHeart, HeartHandshake, Search, ShieldCheck, Users, Sparkles, ArrowR
 const steps = [
   { icon: HeartHandshake, title: 'NGO posts a need', desc: 'A verified NGO posts an advance food request — category, min/max quantity, needed-by time, and area.' },
   { icon: HandHeart, title: 'Donor posts surplus', desc: 'A verified donor lists surplus food with quantity, servings, ready time, pickup deadline, area, exact address, storage, and allergens.' },
-  { icon: Search, title: 'NGO finds & requests', desc: 'The NGO searches and filters available offers. A transparent demo match score explains the fit by category, quantity, timing, and approximate distance.' },
-  { icon: ShieldCheck, title: 'Donor approves pickup', desc: 'The donor reviews the request and approves. A demo pickup code is generated and the exact pickup address is revealed to the NGO.' },
+  { icon: Search, title: 'NGO finds & requests', desc: 'The NGO searches and filters available offers. A transparent match score explains the fit by category, quantity, timing, and approximate distance.' },
+  { icon: ShieldCheck, title: 'Donor approves pickup', desc: 'The donor reviews the request and approves. A pickup code is generated and the exact pickup address is revealed to the NGO.' },
   { icon: Users, title: 'NGO submits handover', desc: 'After pickup, the NGO enters the pickup code, actual quantity received, notes, and an optional proof photo.' },
   { icon: ClipboardCheck, title: 'Donor confirms completion', desc: 'The donor confirms the handover. The offer is marked complete and a donation record is created.' },
   { icon: FileText, title: 'Donation record', desc: 'A print-friendly platform donation record is generated — clearly not a government or tax certificate.' },
@@ -69,11 +69,11 @@ export default function HowItWorks() {
 
       <div className="mt-12 card p-6 bg-forest-700 text-cream-50 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
-          <h3 className="font-serif text-lg font-semibold">Try it now with demo accounts</h3>
-          <p className="text-cream-200 text-sm">No signup needed — one-tap demo login for donor, NGO, and admin.</p>
+          <h3 className="font-serif text-lg font-semibold">Ready to coordinate?</h3>
+          <p className="text-cream-200 text-sm">Create a donor or NGO account, or log in to your existing account.</p>
         </div>
-        <Link to="/login" className="btn bg-amber-500 text-white hover:bg-amber-600 shrink-0">
-          Use demo accounts <ArrowRight size={16} />
+        <Link to="/register" className="btn bg-amber-500 text-white hover:bg-amber-600 shrink-0">
+          Create an account <ArrowRight size={16} />
         </Link>
       </div>
     </div>

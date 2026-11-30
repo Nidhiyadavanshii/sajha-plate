@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AREAS } from '@/lib/store';
 import { API_BASE } from '@/lib/context';
 import { User, Building2, Mail, Phone, MapPin, Lock, ShieldCheck, ArrowRight } from 'lucide-react';
 import type { Role } from '@/lib/types';
 
 export default function Register() {
-  const [role, setRole] = useState<Role>('donor');
+  const [searchParams] = useSearchParams();
+  const [role, setRole] = useState<Role>(searchParams.get('role') === 'ngo' ? 'ngo' : 'donor');
   const [form, setForm] = useState({
     name: '',
     organization: '',

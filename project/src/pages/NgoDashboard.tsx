@@ -147,13 +147,14 @@ export default function NgoDashboard() {
     );
   };
 
-  if (!user) return null;
-  const isVerified = user.status === 'verified';
-
-  const myNeeds = useMemo(() => needs.filter((n) => n.ngoId === user.id), [needs, user.id]);
+  const myNeeds = useMemo(
+    () => (user ? needs.filter((n) => n.ngoId === user.id) : []),
+    [needs, user]
+  );
   const myOpenNeed = myNeeds.find((n) => n.status === 'open');
 
   const availableOffers = useMemo(() => {
+    if (!user) return [];
     let list = offers.filter((o) => {
       const s = offerStatusFor(o);
       return s === 'available' || s === 'matched';
@@ -185,6 +186,7 @@ export default function NgoDashboard() {
   }, [offers, q, cat, area, sort, ngoCoords, myOpenNeed, user]);
 
   const mapPins = useMemo(() => {
+    if (!user) return [];
     const donorPins = availableOffers.map((o) => ({
       id: o.id,
       lat: o.lat,
@@ -206,7 +208,10 @@ export default function NgoDashboard() {
       },
       ...donorPins,
     ];
-  }, [availableOffers, ngoCoords, user.organization, user.area]);
+  }, [availableOffers, ngoCoords, user]);
+
+  if (!user) return null;
+  const isVerified = user.status === 'verified';
 
   const submitNeed = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -627,7 +632,7 @@ export default function NgoDashboard() {
                         <Check size={12} /> Completed
                       </Badge>
                       <button onClick={() => setCertReq(r)} className="btn-ghost text-xs">
-                        <Award size={13} /> View Certificate & Record
+                        <Award size={13} /> View Donation Record
                       </button>
                     </div>
                   )}
@@ -836,7 +841,7 @@ export default function NgoDashboard() {
         <form id="ho-form" onSubmit={submitHandoverFn} className="space-y-3">
           <p className="text-xs text-forest-600 bg-cream-50 p-2.5 rounded-lg border border-cream-200">
             Enter the pickup verification code from the donor, upload a distribution/collection photo, and send a
-            thank-you greeting that will appear on the donor's Appreciation Certificate!
+            thank-you greeting that will appear on the donor's donation record.
           </p>
           <div>
             <label className="label flex items-center gap-1.5">

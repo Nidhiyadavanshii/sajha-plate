@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { DB, User } from '@/lib/types';
-import { AREAS, loadDB, saveDB, resetDB } from '@/lib/store';
+import { AREAS, loadDB, saveDB } from '@/lib/store';
 
 const configuredApiUrl = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000';
 export const API_BASE = /^https?:\/\//i.test(configuredApiUrl)
@@ -54,9 +54,7 @@ interface Ctx {
   setDB: (next: DB) => void;
   setSessionUser: (u: User | null) => void;
   refreshMe: () => Promise<User | null>;
-  login: (userId: string) => void;
   logout: () => Promise<void>;
-  reset: () => void;
 }
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -71,6 +69,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [db]);
 
   const refreshMe = async (): Promise<User | null> => {
+    if (!sessionStorage.getItem(TOKEN_KEY)) {
+      setSessionUser(null);
+      setAuthLoading(false);
+      return null;
+    }
+
     try {
       const res = await apiFetch('/api/me');
       if (!res.ok) {
@@ -99,8 +103,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const setDB = (next: DB) => setDbState({ ...next });
 
-  const login = (userId: string) => setDbState((d) => ({ ...d, currentUserId: userId }));
-
   const logout = async () => {
     try {
       await apiFetch('/api/logout', { method: 'POST' });
@@ -112,17 +114,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setDbState((d) => ({ ...d, currentUserId: null }));
   };
 
-  const reset = () => {
-    saveAuthToken(null);
-    setSessionUser(null);
-    setDbState(resetDB());
-  };
-
-  const user = sessionUser ?? db.users.find((u) => u.id === db.currentUserId) ?? null;
+  const user = sessionUser;
 
   return (
     <AppCtx.Provider
-      value={{ db, user, authLoading, setDB, setSessionUser, refreshMe, login, logout, reset }}
+      value={{ db, user, authLoading, setDB, setSessionUser, refreshMe, logout }}
     >
       {children}
     </AppCtx.Provider>
